@@ -1,0 +1,66 @@
+##############################
+# Logs
+##############################
+logs/
+**/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+##############################
+# Node / Frontend
+##############################
+node_modules/
+**/node_modules/
+dist/
+dist-ssr/
+*.local
+package-lock.json
+
+##############################
+# Python
+##############################
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pdb
+*.egg-info/
+.eggs/
+.cache/
+pythonenv/
+venv/
+.venv/
+env/
+.env
+backend/.env
+**/.env
+*.sqlite3
+
+##############################
+# Editors
+##############################
+.vscode/
+**/.vscode/
+!.vscode/extensions.json
+
+.idea/
+**/.idea/
+
+.DS_Store
+**/.DS_Store
+
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+##############################
+# Qodana
+##############################
+qodana.yaml
