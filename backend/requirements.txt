@@ -8,4 +8,5 @@ langchain==0.3.27
 sentence-transformers==5.1.2
 psycopg2-binary==2.9.11
 python-dotenv==1.2.1
-
+redis==7.0.1
+langchain_text_splitters==0.3.11

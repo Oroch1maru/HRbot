@@ -1,9 +1,16 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException,Request, Query
 from fastapi.responses import RedirectResponse, JSONResponse
 
 from auth.microsoft_oauth import get_authorization_url, exchange_code_for_tokens
 from auth.token_parser import parse_and_extract_user_data
+from sessions.session_manager import session_manager
 
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+SESSION_TTL = os.getenv("SESSION_TTL")
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 @router.get("/login")
@@ -43,23 +50,38 @@ async def callback(
         
         id_token = token_response.get("id_token")
         if not id_token:
+
             raise HTTPException(
                 status_code=500,
                 detail="ID token not found in response"
             )
 
         user_data = await parse_and_extract_user_data(id_token, verify=False)
+        print("========================Check")
+        session_id = await session_manager.create_session(user_data)
 
 
         
-        return JSONResponse(
-            content={
-                "success": True,
-                "user": user_data,
-                "message": "Authentication successful"
-            },
-            status_code=200
+        # return JSONResponse(
+        #     content={
+        #         "success": True,
+        #         "user": user_data,
+        #         "message": "Authentication successful"
+        #     },
+        #     status_code=200
+        # )
+
+        response = RedirectResponse(url="http://localhost:3000")
+        response.set_cookie(
+            "session_id",
+            session_id,
+            httponly=True,
+            secure=False,
+            samesite="lax",
+            max_age=SESSION_TTL,
         )
+        print(response)
+        return response
     
     except HTTPException:
         raise
@@ -69,3 +91,15 @@ async def callback(
             status_code=500,
             detail=f"Failed to process authentication: {str(e)}"
         )
+
+@router.get("/logout")
+async def logout(request: Request):
+    session_id = request.cookies.get("session_id")
+
+    if session_id:
+        await session_manager.delete_session(session_id)
+
+    response = RedirectResponse(url="http://localhost:3000")
+    response.delete_cookie("session_id")
+
+    return response
