@@ -1,5 +1,3 @@
-from typing import Dict
-
 from langchain_huggingface import HuggingFaceEmbeddings
 from dotenv import load_dotenv
 from functools import lru_cache
@@ -30,7 +28,7 @@ def test_generate_embedding(text: str) -> list[float]:
     return model.embed_query(text)
 
 
-def generate_embeddings(chunks:list, document_id: int)->list[Dict[str, float]]:
+def generate_embeddings(chunks:list)->list[float]:
     model = get_embeddings_model()
 
     results = []
