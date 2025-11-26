@@ -25,22 +25,18 @@ def get_embeddings_model() -> HuggingFaceEmbeddings:
     )
 
 
-def generate_embedding(text: str) -> list[float]:
+def test_generate_embedding(text: str) -> list[float]:
     model = get_embeddings_model()
     return model.embed_query(text)
 
 
-def process_chunks_and_generate_embeddings(chunks:list, document_id: int)->list[Dict[str, float]]:
+def generate_embeddings(chunks:list, document_id: int)->list[Dict[str, float]]:
     model = get_embeddings_model()
 
     results = []
     for chunk in chunks:
         vector = model.embed_query(chunk["content"])
-        results.append({
-            "chunk_id": chunk["id"],
-            "embedding": vector,
-            "document_id": document_id
-        })
+        results.append(vector)
 
     return results
 
@@ -49,9 +45,9 @@ if __name__ == "__main__":
     def cos_sim(a, b):
         return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
 
-    v1 = generate_embedding("Aby mal zamestnanec nárok na dovolenku...")
-    v2 = generate_embedding("Koľko musim odpracovat aby dostat dovolenku?")
-    v3 = generate_embedding("Японские макаки живут в холодном климате.")
+    v1 = test_generate_embedding("Aby mal zamestnanec nárok na dovolenku...")
+    v2 = test_generate_embedding("Koľko musim odpracovat aby dostat dovolenku?")
+    v3 = test_generate_embedding("Японские макаки живут в холодном климате.")
 
     print("similar:", cos_sim(v1, v2))
     print("different:", cos_sim(v2, v3))
