@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-SESSION_TTL = os.getenv("SESSION_TTL")
+SESSION_TTL = int(os.getenv("SESSION_TTL", "3600"))
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 @router.get("/login")

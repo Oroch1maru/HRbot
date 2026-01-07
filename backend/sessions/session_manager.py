@@ -6,7 +6,7 @@ import os
 
 load_dotenv()
 
-SESSION_TTL = os.getenv("SESSION_TTL")
+SESSION_TTL = int(os.getenv("SESSION_TTL", "3600"))
 
 class SessionManager:
     async def create_session(self, user_data: dict) -> str:

@@ -5,6 +5,7 @@ from sessions.middleware import session_middleware
 
 from routes.session import router as session_router
 from routes.auth import router as auth_router
+from routes.query import router as query_router
 
 load_dotenv()
 
@@ -26,6 +27,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(session_router)
+
+app.include_router(query_router)
 
 @app.get("/")
 async def root():
