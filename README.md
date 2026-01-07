@@ -23,7 +23,7 @@ The system uses a Retrieval-Augmented Generation (RAG) pipeline to process docum
     /routes
     /services
     /utils
-
-/frontend
-
 /database
+    /scripts
+/frontend
+```
