@@ -1,8 +1,7 @@
 -- Documents table
 CREATE TABLE IF NOT EXISTS documents (
     id SERIAL PRIMARY KEY,
-    name TEXT NOT NULL,
-    metadata JSONB DEFAULT '{}'::jsonb
+    name TEXT NOT NULL
 );
 
 -- Chunks table
@@ -10,8 +9,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     id SERIAL PRIMARY KEY,
     doc_id INT REFERENCES documents(id) ON DELETE CASCADE,
     text TEXT NOT NULL,
-    embedding VECTOR(1536),
-    metadata JSONB DEFAULT '{}'::jsonb
+    embedding VECTOR(768)
 );
 
 -- Index for vector search

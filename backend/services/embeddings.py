@@ -39,6 +39,26 @@ def generate_embeddings(chunks:list)->list[float]:
     return results
 
 
+# Wrapper functions for database/vector operations that need Python lists
+def generate_embedding_as_list(text: str) -> list[float]:
+    """Wrapper that converts numpy array to Python list for pgvector compatibility"""
+    embedding = test_generate_embedding(text)
+    if hasattr(embedding, 'tolist'):
+        embedding = embedding.tolist()
+    return embedding
+
+
+def generate_embeddings_as_list(chunks: list) -> list[list[float]]:
+    """Wrapper that converts numpy arrays to Python lists for pgvector compatibility"""
+    embeddings = generate_embeddings(chunks)
+    results = []
+    for vector in embeddings:
+        if hasattr(vector, 'tolist'):
+            vector = vector.tolist()
+        results.append(vector)
+    return results
+
+
 if __name__ == "__main__":
     def cos_sim(a, b):
         return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
