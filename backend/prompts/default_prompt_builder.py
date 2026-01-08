@@ -80,37 +80,3 @@ class DefaultPromptBuilder(PromptBuilder):
             {"role": "system", "content": self.SYSTEM_PROMPT},
             {"role": "user", "content": user_content},
         ]
-
-@dataclass
-class Chunk:
-    id: int
-    doc_id: int
-    text: str
-
-
-def main() -> None:
-    pb = DefaultPromptBuilder()
-
-    results = [
-        (Chunk(id=1, doc_id=10, text="Python was created by Guido van Rossum."), 0.91),
-        (Chunk(id=2, doc_id=10, text="It is used for web development and data analysis."), 0.87),
-    ]
-
-    context, sources = pb.format_context(results, max_chars=5000)
-    messages = pb.build_messages(
-        query="Who created Python and what is it used for?",
-        context=context,
-    )
-
-    print("=== CONTEXT ===")
-    print(context)
-    print("\n=== SOURCES ===")
-    print(sources)
-    print("\n=== MESSAGES ===")
-    for m in messages:
-        print(f"\n[{m['role']}]")
-        print(m["content"])
-
-
-if __name__ == "__main__":
-    main()
