@@ -26,6 +26,9 @@ def get_authorization_url(state: str = None) -> str:
         "redirect_uri": REDIRECT_URI,
         "response_mode": "query",
         "scope": " ".join(SCOPES),
+        "prompt": "select_account",  # Good UX - use cached auth when possible
+        # Note: Roles may be cached for up to 1 hour by Microsoft
+        # Session TTL of 60 min ensures roles refresh on next login
     }
 
     if state:

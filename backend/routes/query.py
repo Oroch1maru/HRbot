@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Request, HTTPException
 from pydantic import BaseModel
 
-from controllers.query_controller import handle_query
+from services.query_service import handle_query
 
-router = APIRouter(prefix="/query", tags=["query"])
+router = APIRouter(prefix="/api/query", tags=["query"])
 
 class QueryRequest(BaseModel):
     text: str

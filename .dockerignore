@@ -1,0 +1,47 @@
+# Node modules
+**/node_modules
+**/npm-debug.log
+**/yarn-error.log
+
+# Python
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.Python
+**/pip-log.txt
+**/pip-delete-this-directory.txt
+**/.tox/
+**/.coverage
+**/.pytest_cache/
+
+# Environment files
+**/.env
+**/.env.local
+
+# IDE
+**/.vscode
+**/.idea
+**/*.swp
+**/*.swo
+*~
+
+# OS
+**/.DS_Store
+**/Thumbs.db
+
+# Git
+**/.git
+**/.gitignore
+
+# Docker
+**/Dockerfile
+**/docker-compose*.yml
+
+# Build outputs
+**/dist
+**/build
+**/out
+
+# Logs
+**/*.log

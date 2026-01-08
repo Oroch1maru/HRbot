@@ -6,17 +6,25 @@ from auth.token_parser import parse_and_extract_user_data
 from sessions.session_manager import session_manager
 
 import os
+import secrets
 from dotenv import load_dotenv
 
 load_dotenv()
 
-SESSION_TTL = int(os.getenv("SESSION_TTL", "3600"))
+SESSION_TTL = int(os.getenv("SESSION_TTL", "1800"))
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+IS_PRODUCTION = os.getenv("ENVIRONMENT", "development") == "production"
+
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 @router.get("/login")
-async def login():
+async def login(request: Request):
     try:
-        auth_url = get_authorization_url()
+        state = secrets.token_urlsafe(32)
+        
+        await session_manager.store_state(state)
+        
+        auth_url = get_authorization_url(state=state)
         return RedirectResponse(url=auth_url)
     
     except Exception as e:
@@ -45,6 +53,12 @@ async def callback(
             detail="Missing authorization code"
         )
     
+    if not state or not await session_manager.validate_state(state):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid state parameter - possible CSRF attack"
+        )
+    
     try:
         token_response = await exchange_code_for_tokens(code)
         
@@ -57,30 +71,20 @@ async def callback(
             )
 
         user_data = await parse_and_extract_user_data(id_token, verify=False)
-        print("========================Check")
+        
         session_id = await session_manager.create_session(user_data)
 
-
-        
-        # return JSONResponse(
-        #     content={
-        #         "success": True,
-        #         "user": user_data,
-        #         "message": "Authentication successful"
-        #     },
-        #     status_code=200
-        # )
-
-        response = RedirectResponse(url="http://localhost:3000")
+        response = RedirectResponse(url=FRONTEND_URL)
         response.set_cookie(
-            "session_id",
-            session_id,
+            key="session_id",
+            value=session_id,
             httponly=True,
-            secure=False,
+            secure=IS_PRODUCTION, 
             samesite="lax",
             max_age=SESSION_TTL,
+            path="/",
+            domain=None
         )
-        print(response)
         return response
     
     except HTTPException:
@@ -99,7 +103,14 @@ async def logout(request: Request):
     if session_id:
         await session_manager.delete_session(session_id)
 
-    response = RedirectResponse(url="http://localhost:3000")
-    response.delete_cookie("session_id")
+    response = RedirectResponse(url=f"{request.url.scheme}://{request.url.netloc}/auth/login")
+    response.delete_cookie(
+        key="session_id",
+        httponly=True,
+        secure=IS_PRODUCTION,
+        samesite="lax",
+        path="/",
+        domain=None
+    )
 
     return response
