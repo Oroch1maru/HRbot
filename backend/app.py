@@ -6,6 +6,7 @@ from sessions.middleware import session_middleware
 from routes.session import router as session_router
 from routes.auth import router as auth_router
 from routes.query import router as query_router
+from routes.admin import router as admin_router
 
 load_dotenv()
 
@@ -27,8 +28,8 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(session_router)
-
 app.include_router(query_router)
+app.include_router(admin_router)
 
 @app.get("/")
 async def root():
@@ -36,9 +37,10 @@ async def root():
         "message": "HRBot API is running",
         "version": "1.0.0",
         "endpoints": {
-            "auth": "/auth/login, /auth/callback",
-            "admin": "/admin/*",
-            "query": "/query/*"
+            "auth": "/auth/login, /auth/callback, /auth/logout",
+            "session": "/api/me, /api/session/check",
+            "admin": "/api/admin/stats, /api/admin/files, /api/admin/upload",
+            "query": "/api/query"
         }
     }
 
