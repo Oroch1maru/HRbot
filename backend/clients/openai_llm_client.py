@@ -5,7 +5,7 @@ from typing import Dict, List
 
 from openai import OpenAI
 
-from llm_client import LLMClient, LLMResponse
+from backend.clients.llm_client import LLMClient, LLMResponse
 
 
 class OpenAILLMClient(LLMClient):

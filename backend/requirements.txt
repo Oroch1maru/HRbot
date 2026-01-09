@@ -14,3 +14,7 @@ langchain_text_splitters==0.3.11
 
 # database
 asyncpg==0.31.0
+pgvector==0.4.2
+
+# openai
+openai==2.7.1
