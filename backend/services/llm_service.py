@@ -1,13 +1,12 @@
 from backend.clients.llm_client import LLMClient
 from backend.prompts.prompt_builder import PromptBuilder
-from backend.services.vector_search import VectorSearchService
+from backend.services.database.chunk_service import vector_search
 from backend.utils.normalize_input import normalize_user_query
 from backend.services.embeddings import generate_embedding_as_list
 
 class LLMService:
-    def __init__(self, *, llm_client: LLMClient, vector_search: VectorSearchService, prompt_builder: PromptBuilder):
+    def __init__(self, *, llm_client: LLMClient, prompt_builder: PromptBuilder):
         self.llm = llm_client
-        self.vector_search = vector_search
         self.prompts = prompt_builder
 
     def answer(self, session, *, query: str, top_k: int) -> dict:
@@ -30,8 +29,7 @@ class LLMService:
         query_embedding = generate_embedding_as_list(query_normilize)
 
         # retrieve
-        results = self.vector_search.search(
-            session,
+        results = vector_search(
             query_embedding=query_embedding,
             top_k=top_k,
         )

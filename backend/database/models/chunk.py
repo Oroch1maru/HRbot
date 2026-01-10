@@ -1,34 +1,35 @@
 from __future__ import annotations
 
-from typing import Optional
-
 from sqlalchemy import ForeignKey, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from pgvector.sqlalchemy import Vector
 
-from backend.database.base import Base
-
-try:
-    from pgvector.sqlalchemy import Vector  # pip install pgvector
-except Exception as e:
-    raise RuntimeError("Missing dependency 'pgvector'. Install: pip install pgvector") from e
-
+from database.base import Base
 
 class Chunk(Base):
     __tablename__ = "chunks"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)  # SERIAL
-
-    doc_id: Mapped[Optional[int]] = mapped_column(
+    id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("documents.id", ondelete="CASCADE"),
-        nullable=True,
+        primary_key=True,
     )
 
-    text: Mapped[str] = mapped_column(Text, nullable=False)
+    doc_id: Mapped[int] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
 
-    embedding: Mapped[Optional[list[float]]] = mapped_column(
+    text: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+    )
+
+    embedding: Mapped[list[float] | None] = mapped_column(
         Vector(768),
         nullable=True,
     )
 
-    document: Mapped[Optional["Document"]] = relationship(back_populates="chunks") # type: ignore
+    document: Mapped["Document"] = relationship(
+        back_populates="chunks",
+    )
