@@ -45,8 +45,7 @@ def get_all_documents(db: Session) -> List[Dict[str, Any]]:
             "id": doc.id,
             "name": doc.name,
             "file_size": doc.file_size,
-            "created_at": doc.created_at.isoformat() if doc.created_at else None,
-            "updated_at": doc.updated_at.isoformat() if doc.updated_at else None
+            "created_at": doc.created_at.isoformat() if doc.created_at else None
         }
         for doc in documents
     ]
@@ -112,7 +111,7 @@ async def upload_file(file: UploadFile, db: Session) -> Dict[str, Any]:
                 logger.info(f"Document {filename} already exists, updating...")
                 chunk_repo.delete_chunks_by_doc_id(session=db, doc_id=existing_doc.id)
                 existing_doc.file_size = len(text)
-                existing_doc.updated_at = datetime.now()
+                existing_doc.created_at = datetime.now()
                 chunks_data = [(chunk, embedding) for chunk, embedding in zip(chunks, embeddings)]
                 chunk_repo.bulk_create_chunks(session=db, doc_id=existing_doc.id, chunks=chunks_data)
                 document_id = existing_doc.id

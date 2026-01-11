@@ -28,6 +28,6 @@ def _get_database_url() -> str:
     user = os.environ["DB_USER"]
     password = os.environ["DB_PASSWORD"]
 
-    return f"postgresql+psycopg://{user}:{password}@{host}:{port}/{name}"
+    return f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{name}"
 
 
