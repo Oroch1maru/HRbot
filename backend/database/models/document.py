@@ -27,12 +27,6 @@ class Document(Base):
         default=datetime.now,
     )
 
-    updated_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True,
-        onupdate=datetime.now,
-    )
-
     file_size: Mapped[int] = mapped_column(
         BigInteger,
         nullable=False,
