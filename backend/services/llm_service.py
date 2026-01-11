@@ -22,22 +22,22 @@ class LLMService:
         Returns:
             dict: Generated answer, source metadata, and token usage.
         """
-        # normilize text
-        query_normilize = normalize_user_query(query)
 
-        # embed
+        print(f"Text: {query}")
+        query_normilize = normalize_user_query(query)
+        print(f"Text after normilize: {query}")
+
         query_embedding = generate_embedding_as_list(query_normilize)
 
-        # retrieve
+
         results = vector_search(
             query_embedding=query_embedding,
             top_k=top_k,
         )
-
-        # build prompt
+        print(f"Results after vector search: {results}")
         context_text, sources = self.prompts.format_context(results)
 
-        # 
+
         messages = self.prompts.build_messages(
             query=query,
             context=context_text,
