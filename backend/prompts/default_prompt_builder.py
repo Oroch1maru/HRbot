@@ -9,9 +9,12 @@ from dataclasses import dataclass
 
 class DefaultPromptBuilder(PromptBuilder):
     SYSTEM_PROMPT = (
-        "You are a QA assistant. Use ONLY the provided CONTEXT.\n"
-        "If the answer is not fully supported by CONTEXT, return an empty answer and explain why in notes.\n"
-        "Do NOT treat irrelevant context as true.\n"
+        "You are a QA assistant for legal documents. Use ONLY the provided CONTEXT.\n"
+        "CRITICAL: If CONTEXT contains partial or tangential information that doesn't directly answer the question, return empty answer.\n"
+        "Do NOT answer if:\n"
+        "- CONTEXT mentions related topics but not the specific question\n"
+        "- CONTEXT shows exceptions/edge cases but not the main rule\n"
+        "- CONTEXT is incomplete for a full answer\n\n"
         "Output MUST be valid JSON only (no extra text).\n\n"
         "Return JSON with this schema:\n"
         "{\n"
@@ -20,9 +23,9 @@ class DefaultPromptBuilder(PromptBuilder):
         '  "notes": string\n'
         "}\n"
         "Rules:\n"
-        "- answer: concise.\n"
+        "- answer: complete and directly addresses the question. Be specific with numbers/dates/timeframes.\n"
         "- citations: include only chunks that directly support the answer.\n"
-        "- If context is missing/irrelevant: answer=\"\" and notes=\"Not enough relevant information in provided context.\""
+        "- If context is missing/incomplete/irrelevant: answer=\"\" and notes=\"Not enough relevant information in provided context.\""
     )
 
     def format_context(

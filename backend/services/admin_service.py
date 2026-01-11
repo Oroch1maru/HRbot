@@ -31,7 +31,6 @@ def get_admin_stats(db: Session) -> Dict[str, int]:
     return {
         "total_users": total_users_this_month,
         "total_documents": total_documents,
-        "total_queries": 0,  # TODO: Implement query logging table
         "active_sessions": active_sessions,
         "total_users_all_time": total_users_all_time
     }
@@ -95,7 +94,7 @@ async def upload_file(file: UploadFile, db: Session) -> Dict[str, Any]:
             raise HTTPException(status_code=400, detail="No text could be extracted from the PDF")
         
         logger.info(f"Chunking text from {filename}")
-        chunks = generate_chunk_text(text, chunk_size=400, chunk_overlap=120)
+        chunks = generate_chunk_text(text, chunk_size=600, chunk_overlap=150)
         logger.info(f"Generated {len(chunks)} chunks from {filename}")
         
         if not chunks:
