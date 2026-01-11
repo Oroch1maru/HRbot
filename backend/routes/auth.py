@@ -115,12 +115,10 @@ async def logout(request: Request):
     session_id = request.cookies.get("session_id")
 
     if session_id:
-        # Get user data before deleting session
         session_data = await session_manager.get_session(session_id)
         if session_data:
             user_email = session_data.get("email")
             if user_email:
-                # Mark user as inactive in database
                 close_user_session(user_email)
         
         await session_manager.delete_session(session_id)
