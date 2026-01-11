@@ -9,7 +9,7 @@ class LLMService:
         self.llm = llm_client
         self.prompts = prompt_builder
 
-    def answer(self, session, *, query: str, top_k: int) -> dict:
+    async def answer(self, session, *, query: str, top_k: int) -> dict:
         """
         Answer a user query using Retrieval-Augmented Generation (RAG).
 
@@ -43,7 +43,7 @@ class LLMService:
             context=context_text,
         )
 
-        out = self.llm.generate(
+        out = await self.llm.generate(
             messages=messages,
             temperature=0.2,
             max_tokens=512,

@@ -1,10 +1,41 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import { Component, ReactNode } from 'react';
 import { LanguageProvider } from './hooks/useLanguage';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { Header } from './components/Header';
 import { ChatView } from './components/ChatView';
 import { AdminPanel } from './components/AdminPanel';
 import { LogoutScreen } from './components/LogoutScreen';
+
+// Error Boundary
+class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: any }> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: any) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: any, errorInfo: any) {
+    console.error('React Error Boundary caught:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: '20px', color: 'red' }}>
+          <h1>Something went wrong</h1>
+          <pre>{String(this.state.error)}</pre>
+          <button onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Protected route wrapper
 function ProtectedRoute({ children, requireAdmin = false }: { children: React.ReactNode; requireAdmin?: boolean }) {
@@ -83,12 +114,15 @@ export default function App() {
   };
 
   return (
-    <BrowserRouter>
-      <LanguageProvider>
-        <AuthProvider onLogout={handleLogout}>
-          <AppLayout />
-        </AuthProvider>
-      </LanguageProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <LanguageProvider>
+          <AuthProvider onLogout={handleLogout}>
+            <Toaster position="top-right" richColors closeButton style={{ marginTop: '40px' }} />
+            <AppLayout />
+          </AuthProvider>
+        </LanguageProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
