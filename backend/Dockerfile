@@ -20,4 +20,4 @@ COPY . .
 EXPOSE 3000
 
 # Run the application
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "3000", "--reload"]
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "3000"]

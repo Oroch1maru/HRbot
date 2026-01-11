@@ -4,6 +4,8 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from auth.microsoft_oauth import get_authorization_url, exchange_code_for_tokens
 from auth.token_parser import parse_and_extract_user_data
 from sessions.session_manager import session_manager
+from services.database.user_service import is_user_registered, register_user
+from services.database.user_session_service import add_user_session, close_user_session
 
 import os
 import secrets
@@ -72,6 +74,17 @@ async def callback(
 
         user_data = await parse_and_extract_user_data(id_token, verify=False)
         
+        # Register user in database if not exists
+        user_email = user_data.get("email")
+        if not is_user_registered(user_email):
+            user_name = user_data.get("name", user_email)
+            user_roles = user_data.get("roles", [])
+            user_role = "admin" if "admin" in user_roles else "user"
+            register_user(name=user_name, email=user_email, role=user_role)
+        
+        # Mark user as active in database
+        add_user_session(user_email)
+        
         session_id = await session_manager.create_session(user_data)
 
         response = RedirectResponse(url=FRONTEND_URL)
@@ -96,11 +109,20 @@ async def callback(
             detail=f"Failed to process authentication: {str(e)}"
         )
 
+
 @router.get("/logout")
 async def logout(request: Request):
     session_id = request.cookies.get("session_id")
 
     if session_id:
+        # Get user data before deleting session
+        session_data = await session_manager.get_session(session_id)
+        if session_data:
+            user_email = session_data.get("email")
+            if user_email:
+                # Mark user as inactive in database
+                close_user_session(user_email)
+        
         await session_manager.delete_session(session_id)
 
     response = RedirectResponse(url=f"{request.url.scheme}://{request.url.netloc}/auth/login")

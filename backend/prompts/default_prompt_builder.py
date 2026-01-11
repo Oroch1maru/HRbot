@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Sequence
 
-from backend.prompts.prompt_builder import PromptBuilder, SimilarityResult, Source
+from prompts.prompt_builder import PromptBuilder, SimilarityResult, Source
 
 from dataclasses import dataclass
 

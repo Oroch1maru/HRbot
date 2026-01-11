@@ -7,8 +7,12 @@ from routes.session import router as session_router
 from routes.auth import router as auth_router
 from routes.query import router as query_router
 from routes.admin import router as admin_router
+from database.init import init_db
 
 load_dotenv()
+
+# Initialize database tables on startup
+init_db()
 
 app = FastAPI(
     title="HRBot API",

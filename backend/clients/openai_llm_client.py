@@ -5,7 +5,7 @@ from typing import Dict, List
 
 from openai import OpenAI
 
-from backend.clients.llm_client import LLMClient, LLMResponse
+from clients.llm_client import LLMClient, LLMResponse
 
 
 class OpenAILLMClient(LLMClient):
@@ -17,7 +17,7 @@ class OpenAILLMClient(LLMClient):
         timeout_seconds: int | None = None,
     ) -> None:
         self._api_key = api_key or os.environ["OPENAI_API_KEY"]
-        self._model = model or os.environ.get("OPENAI_MODEL", "gpt-4.1-mini")
+        self._model = model or os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
         self._timeout = timeout_seconds or int(
             os.environ.get("OPENAI_TIMEOUT_SECONDS", "30")
         )

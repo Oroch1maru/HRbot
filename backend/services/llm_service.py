@@ -1,8 +1,8 @@
-from backend.clients.llm_client import LLMClient
-from backend.prompts.prompt_builder import PromptBuilder
-from backend.services.database.chunk_service import vector_search
-from backend.utils.normalize_input import normalize_user_query
-from backend.services.embeddings import generate_embedding_as_list
+from clients.llm_client import LLMClient
+from prompts.prompt_builder import PromptBuilder
+from services.database.chunk_service import vector_search
+from utils.normalize_input import normalize_user_query
+from services.embeddings import generate_embedding_as_list
 
 class LLMService:
     def __init__(self, *, llm_client: LLMClient, prompt_builder: PromptBuilder):

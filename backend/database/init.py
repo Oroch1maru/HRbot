@@ -5,6 +5,7 @@ from sqlalchemy import text
 from database.engine import get_engine
 from database.base import Base
 
+import database.models
 
 def init_db(create_tables: bool = True) -> None:
     engine = get_engine()
@@ -16,4 +17,5 @@ def init_db(create_tables: bool = True) -> None:
 
     # init tables
     if create_tables:
+        print("tables:", list(Base.metadata.tables.keys()))
         Base.metadata.create_all(bind=engine)
