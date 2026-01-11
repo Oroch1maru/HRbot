@@ -1,10 +1,17 @@
-from fastapi import APIRouter, Request, HTTPException, UploadFile, File, Depends
+from fastapi import APIRouter, Request, HTTPException, UploadFile, File, Depends, BackgroundTasks
 from sqlalchemy.orm import Session
-from database.session import get_session
+from database.session import get_session, _create_session
 import services.admin_service as admin_service
 from database.repositories.chunk_repository import list_chunks_by_doc_id
+from services.job_manager import job_manager, JobStatus
+import io
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+# Thread pool for CPU-bound background tasks
+executor = ThreadPoolExecutor(max_workers=3)
 
 
 def require_admin(request: Request):
@@ -31,7 +38,12 @@ async def get_files(request: Request, db: Session = Depends(get_session)):
 
 
 @router.post("/upload")
-async def upload_file(request: Request, file: UploadFile = File(...), db: Session = Depends(get_session)):
+async def upload_file(
+    request: Request, 
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...)
+):
+    """Async upload - returns job_id immediately"""
     require_admin(request)
     
     if not file.filename or file.filename.strip() == "":
@@ -49,15 +61,67 @@ async def upload_file(request: Request, file: UploadFile = File(...), db: Sessio
     if file_size == 0:
         raise HTTPException(status_code=400, detail="File is empty")
     
-    await file.seek(0)
+    # Create job
+    job_id = job_manager.create_job(file.filename)
     
-    result = await admin_service.upload_file(file, db)
+    # Start background processing
+    background_tasks.add_task(
+        process_upload_task,
+        file_content,
+        file.filename,
+        job_id
+    )
     
     return {
-        "success": result["success"],
-        "filename": result["filename"],
-        "chunks_count": result["chunks_count"]
+        "job_id": job_id,
+        "filename": file.filename,
+        "status": "accepted"
     }
+
+
+@router.get("/upload/status/{job_id}")
+async def get_upload_status(request: Request, job_id: str):
+    """Get upload job status"""
+    require_admin(request)
+    
+    job = job_manager.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
+    return job.to_dict()
+
+
+async def process_upload_task(file_content: bytes, filename: str, job_id: str):
+    """Background task for file processing - runs in separate thread"""
+    loop = asyncio.get_event_loop()
+    
+    def sync_process():
+        db = _create_session()
+        try:
+            job_manager.update_status(job_id, JobStatus.PROCESSING, progress=10)
+            
+            # Create mock UploadFile
+            class MockUploadFile:
+                def __init__(self, content, fname):
+                    self.file = io.BytesIO(content)
+                    self.filename = fname
+            
+            mock_file = MockUploadFile(file_content, filename)
+            
+            # Process file synchronously in thread
+            # Convert async function to sync by creating new event loop
+            import asyncio as inner_asyncio
+            result = inner_asyncio.run(admin_service.upload_file(mock_file, db))
+            
+            job_manager.complete_job(job_id, result)
+            
+        except Exception as e:
+            job_manager.update_status(job_id, JobStatus.FAILED, error=str(e))
+        finally:
+            db.close()
+    
+    # Run in thread pool to avoid blocking event loop
+    await loop.run_in_executor(executor, sync_process)
 
 
 @router.delete("/files/{file_id}")

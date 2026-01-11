@@ -81,6 +81,10 @@ class APIClient {
     });
   }
 
+  async getUploadStatus(jobId: string) {
+    return this.request(`/api/admin/upload/status/${jobId}`);
+  }
+
   async getFiles() {
     return this.request('/api/admin/files');
   }

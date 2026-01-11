@@ -94,7 +94,7 @@ async def upload_file(file: UploadFile, db: Session) -> Dict[str, Any]:
             raise HTTPException(status_code=400, detail="No text could be extracted from the PDF")
         
         logger.info(f"Chunking text from {filename}")
-        chunks = generate_chunk_text(text, chunk_size=600, chunk_overlap=150)
+        chunks = generate_chunk_text(text)
         logger.info(f"Generated {len(chunks)} chunks from {filename}")
         
         if not chunks:

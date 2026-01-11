@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from typing import Dict, List
 
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 from clients.llm_client import LLMClient, LLMResponse
 
@@ -22,19 +22,19 @@ class OpenAILLMClient(LLMClient):
             os.environ.get("OPENAI_TIMEOUT_SECONDS", "30")
         )
 
-        self._client = OpenAI(
+        self._client = AsyncOpenAI(
             api_key=self._api_key,
             timeout=self._timeout,
         )
 
-    def generate(
+    async def generate(
         self,
         *,
         messages: List[Dict[str, str]],
         temperature: float,
         max_tokens: int,
     ) -> LLMResponse:
-        response = self._client.chat.completions.create(
+        response = await self._client.chat.completions.create(
             model=self._model,
             messages=messages,
             temperature=temperature,

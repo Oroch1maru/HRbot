@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Upload, Trash2, FileText, Users, Activity } from 'lucide-react';
+import { toast } from 'sonner';
 import { useLanguage } from '../hooks/useLanguage';
 import { apiClient } from '../api/client';
 
@@ -30,7 +31,9 @@ export function AdminPanel() {
   });
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadingFiles, setUploadingFiles] = useState<Set<string>>(new Set());
+  const [uploadQueue, setUploadQueue] = useState<File[]>([]);
+  const [isProcessingQueue, setIsProcessingQueue] = useState(false);
   const [isLoadingStats, setIsLoadingStats] = useState(true);
   const [isLoadingFiles, setIsLoadingFiles] = useState(true);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 640);
@@ -48,6 +51,23 @@ export function AdminPanel() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Process upload queue sequentially
+  useEffect(() => {
+    const processQueue = async () => {
+      if (isProcessingQueue || uploadQueue.length === 0) return;
+      
+      setIsProcessingQueue(true);
+      const file = uploadQueue[0];
+
+      await processFileUpload(file);
+
+      setUploadQueue(prev => prev.slice(1));
+      setIsProcessingQueue(false);
+    };
+
+    processQueue();
+  }, [uploadQueue, isProcessingQueue]);
+
   const loadStats = async () => {
     try {
       setIsLoadingStats(true);
@@ -64,7 +84,16 @@ export function AdminPanel() {
     try {
       setIsLoadingFiles(true);
       const data = await apiClient.getFiles();
-      setFiles(data || []);
+
+      // Transform backend data to frontend format
+      const transformedFiles = (data || []).map((doc: any) => ({
+        id: String(doc.id),
+        name: doc.name,
+        uploadedAt: doc.created_at ? new Date(doc.created_at) : new Date(),
+        size: formatFileSize(doc.file_size || 0)
+      }));
+
+      setFiles(transformedFiles);
     } catch (error) {
       console.error('Failed to load files:', error);
       setFiles([]);
@@ -73,28 +102,115 @@ export function AdminPanel() {
     }
   };
 
-  const handleFileUpload = async (uploadedFiles: FileList | null) => {
-    if (!uploadedFiles || uploadedFiles.length === 0) return;
-
-    setIsUploading(true);
-
-    try {
-      for (const file of Array.from(uploadedFiles)) {
-        await apiClient.uploadFile(file);
-      }
-      await loadFiles();
-    } catch (error) {
-      console.error('File upload failed:', error);
-      alert('File upload failed. Please try again.');
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
   const formatFileSize = (bytes: number): string => {
     if (bytes < 1024) return bytes + ' B';
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  };
+
+  const handleFileUpload = async (uploadedFiles: FileList | null) => {
+    if (!uploadedFiles || uploadedFiles.length === 0) return;
+
+    const filesToUpload = Array.from(uploadedFiles);
+
+    // Limit to 5 files at once
+    if (filesToUpload.length > 5) {
+      toast.error('Maximum 5 files at once', {
+        description: `You selected ${filesToUpload.length} files. Please select up to 5 files.`,
+      });
+      return;
+    }
+
+    // Check for duplicate names in current queue
+    const currentNames = new Set(uploadQueue.map(f => f.name));
+    const newFiles = filesToUpload.filter(f => !currentNames.has(f.name));
+    
+    if (newFiles.length > 0) {
+      setUploadQueue(prev => [...prev, ...newFiles]);
+    }
+  };
+
+  const processFileUpload = async (file: File) => {
+    const fileName = file.name;
+    let toastId: string | number | undefined;
+    
+    try {
+      setUploadingFiles(prev => new Set(prev).add(fileName));
+      
+      // Show loading toast that stays until we update it
+      toastId = toast.loading(`Uploading ${fileName}...`, {
+        duration: Infinity
+      });
+      
+      // Call backend and get job_id
+      const response = await apiClient.uploadFile(file);
+      const jobId = response.job_id;
+
+      // Poll for job status
+      const result = await pollJobStatus(jobId, fileName);
+
+      if (result.status === 'completed') {
+        // Update the same toast to success
+        toast.success(`${fileName} uploaded successfully`, {
+          id: toastId
+        });
+        // Reload both files list and stats
+        await Promise.all([loadFiles(), loadStats()]);
+      } else {
+        throw new Error(result.error || 'Upload failed');
+      }
+
+    } catch (error) {
+      console.error('File upload failed:', error);
+      // Update the same toast to error
+      toast.error(`Failed to upload ${fileName}`, {
+        id: toastId,
+        description: error instanceof Error ? error.message : 'Unknown error'
+      });
+    } finally {
+      setUploadingFiles(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(fileName);
+        return newSet;
+      });
+    }
+  };
+
+  const pollJobStatus = async (jobId: string, fileName: string): Promise<any> => {
+    const maxAttempts = 150; // 5 minutes (150 * 2 seconds)
+    const pollInterval = 2000; // 2 seconds
+    let consecutiveErrors = 0;
+    const maxConsecutiveErrors = 5;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      try {
+        const jobStatus = await apiClient.getUploadStatus(jobId);
+
+        // Reset error counter on successful poll
+        consecutiveErrors = 0;
+
+        if (jobStatus.status === 'completed' || jobStatus.status === 'failed') {
+          return jobStatus;
+        }
+
+        // Wait before next poll
+        await new Promise(resolve => setTimeout(resolve, pollInterval));
+
+      } catch (error) {
+        consecutiveErrors++;
+        console.error(`Poll error (${consecutiveErrors}/${maxConsecutiveErrors}):`, error);
+        
+        // Only fail if we have too many consecutive errors
+        if (consecutiveErrors >= maxConsecutiveErrors) {
+          throw new Error('Failed to check upload status - too many errors');
+        }
+        
+        // Wait before retry
+        await new Promise(resolve => setTimeout(resolve, pollInterval));
+      }
+    }
+
+    throw new Error('Upload timeout - processing took too long');
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -124,7 +240,8 @@ export function AdminPanel() {
     if (deleteConfirm === id) {
       try {
         await apiClient.deleteFile(id);
-        setFiles(prev => prev.filter(f => f.id !== id));
+        // Reload both files list and stats
+        await Promise.all([loadFiles(), loadStats()]);
         setDeleteConfirm(null);
       } catch (error) {
         console.error('Failed to delete file:', error);
@@ -229,8 +346,8 @@ export function AdminPanel() {
             style={{
               backgroundColor: isDragging ? '#F3F3F3' : '#FFFFFF',
               border: isDragging ? '2px dashed #E22E2F' : '2px dashed #E0E0E0',
-              opacity: isUploading ? 0.6 : 1,
-              pointerEvents: isUploading ? 'none' : 'auto'
+              opacity: uploadQueue.length > 0 ? 0.6 : 1,
+              pointerEvents: uploadQueue.length > 0 ? 'none' : 'auto'
             }}
             onClick={() => fileInputRef.current?.click()}
           >
@@ -241,7 +358,7 @@ export function AdminPanel() {
                 style={{ color: isDragging ? '#E22E2F' : '#9E9E9E' }} 
               />
               <p className="mb-1" style={{ color: '#1A1A1A' }}>
-                {isUploading ? t('admin.files.uploading') : t('admin.files.dragDrop')}
+                {uploadQueue.length > 0 ? t('admin.files.uploading') : t('admin.files.dragDrop')}
               </p>
               <p className="text-sm mb-3" style={{ color: '#9E9E9E' }}>
                 {t('admin.files.or')}
@@ -256,7 +373,7 @@ export function AdminPanel() {
                   backgroundColor: '#E22E2F',
                   color: '#FFFFFF'
                 }}
-                disabled={isUploading}
+                disabled={uploadQueue.length > 0}
               >
                 <Upload size={16} />
                 <span>{t('admin.files.choose')}</span>
