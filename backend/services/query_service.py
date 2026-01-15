@@ -9,6 +9,24 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
+def _get_top_k(default: int = 15) -> int:
+    """Read TOP_K from env with a safe fallback."""
+    raw = os.getenv("TOP_K")
+    if raw is None:
+        return default
+    try:
+        value = int(raw)
+        if value > 0:
+            return value
+        logger.warning(f"TOP_K must be positive, using default {default}")
+    except ValueError:
+        logger.warning(f"TOP_K is not an integer ('{raw}'), using default {default}")
+    return default
+
+
+TOP_K = _get_top_k()
+
 llm_client = OpenAILLMClient()
 prompt_builder = DefaultPromptBuilder()
 llm_service = LLMService(llm_client=llm_client, prompt_builder=prompt_builder)
@@ -100,7 +118,7 @@ async def handle_query(user: dict, text: str) -> dict:
             result = await llm_service.answer(
                 session=session,
                 query=text,
-                top_k=15 
+                top_k=TOP_K
             )
             
             enriched_sources = []
@@ -140,7 +158,7 @@ async def handle_query(user: dict, text: str) -> dict:
                         result = await llm_service.answer(
                             session=session,
                             query=text,
-                            top_k=15
+                            top_k=TOP_K
                         )
         
         # If all retries failed, return fallback response

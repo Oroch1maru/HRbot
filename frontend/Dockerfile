@@ -6,8 +6,9 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm install
+# Install dependencies with npm cache mount
+RUN --mount=type=cache,target=/root/.npm \
+    npm install
 
 # Copy application code
 COPY . .

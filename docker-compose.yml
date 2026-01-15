@@ -45,11 +45,17 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      args:
+        BUILDKIT_INLINE_CACHE: 1
     container_name: hrbot_backend
     restart: unless-stopped
     environment:
       # Environment
       ENVIRONMENT: ${ENVIRONMENT}
+      
+      # ML Model
+      MODEL_NAME: ${MODEL_NAME}
+      TOKENIZER: ${TOKENIZER:-cl100k_base}
       
       # Microsoft OAuth
       MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID}
@@ -97,10 +103,14 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        BUILDKIT_INLINE_CACHE: 1
     container_name: hrbot_frontend
     restart: unless-stopped
     environment:
-      VITE_API_URL: ${BACKEND_URL}
+      VITE_API_BASE_URL: ${BACKEND_URL}
+      VITE_REDIRECT_URI: ${REDIRECT_URI}
+      VITE_ENVIRONMENT: ${ENVIRONMENT}
     ports:
       - "${FRONTEND_HOST_PORT}:5173"
     volumes:
