@@ -1,0 +1,132 @@
+# Docker Compose з оптимізованим Dockerfile
+
+services:
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: hrbot_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_HOST_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/scripts:/docker-entrypoint-initdb.d:ro
+    networks:
+      - hrbot_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for session management
+  redis:
+    image: redis:8.4.0
+    container_name: hrbot_redis
+    restart: unless-stopped
+    hostname: hrbot_redis
+    command: redis-server --appendonly yes
+    ports:
+      - "${REDIS_HOST_PORT}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - hrbot_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend FastAPI application (OPTIMIZED)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.optimized  # Використовуємо оптимізований Dockerfile
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    container_name: hrbot_backend
+    restart: unless-stopped
+    environment:
+      # Environment
+      ENVIRONMENT: ${ENVIRONMENT}
+      
+      # ML Model
+      MODEL_NAME: ${MODEL_NAME}
+      TOKENIZER: ${TOKENIZER:-cl100k_base}
+      
+      # Microsoft OAuth
+      MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
+      REDIRECT_URI: ${REDIRECT_URI}
+      
+      # Database
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      
+      # Redis
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_DB: ${REDIS_DB}
+      
+      # Session
+      SESSION_TTL: ${SESSION_TTL}
+      
+      # URLs
+      BACKEND_PORT: 3000
+      FRONTEND_URL: ${FRONTEND_URL}
+      
+      # OpenAI (optional)
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    ports:
+      - "${BACKEND_HOST_PORT}:3000"
+    volumes:
+      - ./backend:/app
+      - /app/__pycache__
+    networks:
+      - hrbot_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app:app --host 0.0.0.0 --port 3000 --reload
+
+  # Frontend React application
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    container_name: hrbot_frontend
+    restart: unless-stopped
+    environment:
+      VITE_API_BASE_URL: ${BACKEND_URL}
+      VITE_REDIRECT_URI: ${REDIRECT_URI}
+      VITE_ENVIRONMENT: ${ENVIRONMENT}
+    ports:
+      - "${FRONTEND_HOST_PORT}:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    networks:
+      - hrbot_network
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  hrbot_network:
+    driver: bridge

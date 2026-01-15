@@ -1,0 +1,6 @@
+# Heavy dependencies that rarely change
+# These will be in the base image
+torch>=2.0.0
+sentence-transformers==5.1.2
+langchain-huggingface==0.1.2
+transformers>=4.30.0
