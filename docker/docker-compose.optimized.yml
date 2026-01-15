@@ -14,7 +14,7 @@ services:
       - "${POSTGRES_HOST_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./database/scripts:/docker-entrypoint-initdb.d:ro
+      - ../database/scripts:/docker-entrypoint-initdb.d:ro
     networks:
       - hrbot_network
     healthcheck:
@@ -42,10 +42,40 @@ services:
       timeout: 5s
       retries: 5
 
+  # Ollama (local LLM)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: hrbot_ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+    ports:
+      - "${OLLAMA_HOST_PORT}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+      - ../ollama/entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
+    networks:
+      - hrbot_network
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 && ollama show \"$${OLLAMA_MODEL}\" >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 180
+      start_period: 20s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   # Backend FastAPI application (OPTIMIZED)
   backend:
     build:
-      context: ./backend
+      context: ../backend
       dockerfile: Dockerfile.optimized  # Використовуємо оптимізований Dockerfile
       args:
         BUILDKIT_INLINE_CACHE: 1
@@ -54,42 +84,50 @@ services:
     environment:
       # Environment
       ENVIRONMENT: ${ENVIRONMENT}
-      
+
       # ML Model
       MODEL_NAME: ${MODEL_NAME}
       TOKENIZER: ${TOKENIZER:-cl100k_base}
-      
+
       # Microsoft OAuth
       MICROSOFT_TENANT_ID: ${MICROSOFT_TENANT_ID}
       MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
       MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
       REDIRECT_URI: ${REDIRECT_URI}
-      
+
       # Database
       DB_HOST: ${DB_HOST}
       DB_PORT: ${DB_PORT}
       DB_NAME: ${POSTGRES_DB}
       DB_USER: ${POSTGRES_USER}
       DB_PASSWORD: ${POSTGRES_PASSWORD}
-      
+
       # Redis
       REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
       REDIS_DB: ${REDIS_DB}
-      
+
       # Session
       SESSION_TTL: ${SESSION_TTL}
-      
+
       # URLs
       BACKEND_PORT: 3000
       FRONTEND_URL: ${FRONTEND_URL}
-      
+
+      # LLM provider switch
+      LLM_PROVIDER: ${LLM_PROVIDER}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
+      OLLAMA_MODEL: ${OLLAMA_MODEL}
+
       # OpenAI (optional)
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+      # Optional: fallback behavior (implement in code if needed)
+      LLM_FALLBACK_TO_OPENAI: ${LLM_FALLBACK_TO_OPENAI:-false}
     ports:
       - "${BACKEND_HOST_PORT}:3000"
     volumes:
-      - ./backend:/app
+      - ../backend:/app
       - /app/__pycache__
     networks:
       - hrbot_network
@@ -98,12 +136,14 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      ollama:
+        condition: service_healthy
     command: uvicorn app:app --host 0.0.0.0 --port 3000 --reload
 
   # Frontend React application
   frontend:
     build:
-      context: ./frontend
+      context: ../frontend
       dockerfile: Dockerfile
       args:
         BUILDKIT_INLINE_CACHE: 1
@@ -116,7 +156,7 @@ services:
     ports:
       - "${FRONTEND_HOST_PORT}:5173"
     volumes:
-      - ./frontend:/app
+      - ../frontend:/app
       - /app/node_modules
     networks:
       - hrbot_network
@@ -126,6 +166,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  ollama_data:
 
 networks:
   hrbot_network:
