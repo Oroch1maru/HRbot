@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
@@ -24,40 +24,42 @@ def get_all_by_user_id(session: Session, user_id: int) -> list[UserSession]:
     return list(session.execute(stmt).scalars().all())
 
 
-def set_user_session_activity(
-    session: Session,
-    user_id: int,
-    session_id: str,
-    is_active: bool,
-    login_time: Optional[datetime] = None,
-    logout_time: Optional[datetime] = None,
-) -> None:
-    
-    values: dict = {
-        "user_id": user_id,
+def upsert_login(session: Session, *, session_id: str, user_id: int, login_time: datetime) -> None:
+    if not session_id:
+        raise ValueError("session_id is required")
+
+    values = {
         "session_id": session_id,
-        "is_active": is_active,
+        "user_id": user_id,
+        "is_active": True,
+        "login_time": login_time,
+        "logout_time": None,
     }
 
-    if login_time is not None:
-        values["login_time"] = login_time
-    if logout_time is not None:
-        values["logout_time"] = logout_time
-
-    stmt = insert(UserSession).values(**values)
-
-    update_values = {"is_active": stmt.excluded.is_active}
-    if login_time is not None:
-        update_values["login_time"] = stmt.excluded.login_time
-    if logout_time is not None:
-        update_values["logout_time"] = stmt.excluded.logout_time
-
-    stmt = stmt.on_conflict_do_update(
-        index_elements=[UserSession.session_id],
-        set_=update_values,
+    stmt = insert(UserSession).values(**values).on_conflict_do_update(
+        index_elements=[UserSession.session_id],  # requires UNIQUE on session_id
+        set_={
+            "user_id": insert(UserSession).excluded.user_id,
+            "is_active": True,
+            "login_time": insert(UserSession).excluded.login_time,
+            "logout_time": None,
+        },
     )
 
     session.execute(stmt)
+
+
+def set_logout(session: Session, *, session_id: str, logout_time: datetime,) -> int:
+    if not session_id:
+        raise ValueError("session_id is required")
+
+    stmt = (
+        update(UserSession)
+        .where(UserSession.session_id == session_id)
+        .values(is_active=False, logout_time=logout_time)
+    )
+    result = session.execute(stmt)
+    return int(result.rowcount or 0)
 
 
 def count_active_users(session: Session) -> int:
