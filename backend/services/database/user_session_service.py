@@ -14,12 +14,13 @@ from database.repositories.user_session_repository import (
 )
 from database.session import get_session
 
-def add_user_session(user_email: str) -> None:
+
+def add_user_session(user_email: str, session_id: str) -> None:
     session_gen = get_session()
     session: Session = next(session_gen)
     try:
         user = get_user_by_email(session=session, email=user_email)
-        res = set_user_session_activity(session=session, user_id=user.id, is_active=True, login_time=datetime.now(timezone.utc))
+        res = set_user_session_activity(session=session, user_id=user.id, session_id=session_id, is_active=True, login_time=datetime.now(timezone.utc))
         session.commit()
 
         return res
@@ -27,18 +28,17 @@ def add_user_session(user_email: str) -> None:
         session_gen.close()
 
 
-def close_user_session(user_email: str) -> None:
+def close_user_session(user_email: str, session_id: str) -> None:
     session_gen = get_session()
     session: Session = next(session_gen)
     try:
         user = get_user_by_email(session=session, email=user_email)
-        res = set_user_session_activity(session=session, user_id=user.id, is_active=False, logout_time=datetime.now(timezone.utc))
+        res = set_user_session_activity(session=session, user_id=user.id, session_id=session_id, is_active=False, logout_time=datetime.now(timezone.utc))
         session.commit()
 
         return res
     finally:
         session_gen.close()
-
 
 
 def get_active_user_count() -> int:

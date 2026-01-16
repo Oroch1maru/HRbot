@@ -82,10 +82,10 @@ async def callback(
             user_role = "admin" if "admin" in user_roles else "user"
             register_user(name=user_name, email=user_email, role=user_role)
         
-        # Mark user as active in database
-        add_user_session(user_email)
-        
         session_id = await session_manager.create_session(user_data)
+
+        # Mark user as active in database
+        add_user_session(user_email, session_id=session_id)
 
         response = RedirectResponse(url=FRONTEND_URL)
         response.set_cookie(
@@ -119,7 +119,7 @@ async def logout(request: Request):
         if session_data:
             user_email = session_data.get("email")
             if user_email:
-                close_user_session(user_email)
+                close_user_session(user_email, session_id=session_id)
         
         await session_manager.delete_session(session_id)
 
