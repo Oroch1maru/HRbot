@@ -119,7 +119,7 @@ async def logout(request: Request):
         if session_data:
             user_email = session_data.get("email")
             if user_email:
-                close_user_session(user_email, session_id=session_id)
+                close_user_session(session_id=session_id)
         
         await session_manager.delete_session(session_id)
 

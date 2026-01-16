@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from database.repositories.user_repository import get_user_by_email
 
 from database.repositories.user_session_repository import (
-    set_user_session_activity,
+    upsert_login,
+    set_logout,
     count_active_users,
     count_users_with_login_since,
     count_total_users,
@@ -20,7 +21,7 @@ def add_user_session(user_email: str, session_id: str) -> None:
     session: Session = next(session_gen)
     try:
         user = get_user_by_email(session=session, email=user_email)
-        res = set_user_session_activity(session=session, user_id=user.id, session_id=session_id, is_active=True, login_time=datetime.now(timezone.utc))
+        res = upsert_login(session=session, session_id=session_id, user_id=user.id, login_time=datetime.now(timezone.utc))
         session.commit()
 
         return res
@@ -28,12 +29,11 @@ def add_user_session(user_email: str, session_id: str) -> None:
         session_gen.close()
 
 
-def close_user_session(user_email: str, session_id: str) -> None:
+def close_user_session(session_id: str) -> None:
     session_gen = get_session()
     session: Session = next(session_gen)
     try:
-        user = get_user_by_email(session=session, email=user_email)
-        res = set_user_session_activity(session=session, user_id=user.id, session_id=session_id, is_active=False, logout_time=datetime.now(timezone.utc))
+        res = set_logout(session=session, session_id=session_id, logout_time=datetime.now(timezone.utc))
         session.commit()
 
         return res
