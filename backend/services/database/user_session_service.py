@@ -54,10 +54,8 @@ def get_monthly_active_user_count(*, now: datetime | None = None) -> int:
     session_gen = get_session()
     session: Session = next(session_gen)
     try:
-        if now is None:
-            now = datetime.now(timezone.utc)
-        since = now - timedelta(days=30)
-        return count_users_with_login_since(session, since=since)
+        start_of_month = datetime(now.year, now.month, 1)
+        return count_users_with_login_since(session, since=start_of_month)
     finally:
         session_gen.close()
 
