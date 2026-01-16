@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, func, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database.base import Base
@@ -16,9 +16,15 @@ class UserSession(Base):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
-        unique=True,
         index=True,
     )
+
+    session_id: Mapped[str] = mapped_column(
+        String(36),
+        unique=True,
+        nullable=False,
+    )
+
 
     login_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -38,6 +44,6 @@ class UserSession(Base):
     )
     
     user = relationship(
-            "User",
-            back_populates="sessions",
-        )
+        "User",
+        back_populates="sessions",
+    )
