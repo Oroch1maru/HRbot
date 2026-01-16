@@ -170,10 +170,21 @@ HRBot uses Docker for deployment with optimized builds. Choose between local Lla
 
 #### Step 3: Stop the Project
 
+**Simple stop:**
+
 ```powershell
 .\stop.ps1
 ```
 
+**Stop and remove Docker volumes:**
+
+⚠️ **Warning:** This command removes all Docker volumes associated with the project.
+All persisted data will be permanently deleted.
+Do **not** use this in production environments.
+
+```powershell
+.\stop.ps1 -RemoveVolume
+```
 ---
 
 ## Configuration
