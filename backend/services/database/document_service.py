@@ -1,6 +1,6 @@
 from __future__ import annotations
 from datetime import datetime
-from typing import Sequence
+from typing import Iterable, Sequence
 
 from sqlalchemy.orm import Session
 
@@ -52,7 +52,7 @@ def create_or_update( name: str, file_size: int, chunks: Iterable[tuple[str, Seq
             created = True
         else:
             doc.file_size = file_size
-            doc.created_at = datetime.utcnow()  # treat as last updated/indexed
+            doc.created_at = datetime.now()  # treat as last updated/indexed
             session.flush()
             created = False
 
