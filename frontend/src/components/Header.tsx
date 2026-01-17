@@ -82,9 +82,9 @@ export function Header({ isAdmin }: HeaderProps) {
         )}
       </div>
       
-      {/* Right side: Language Switcher + User Menu */}
+      {/* Right side: Language Switcher (admin only) + User Menu */}
       <div className="flex items-center gap-3 shrink-0">
-        <LanguageSwitcher />
+        {isAdmin && <LanguageSwitcher />}
         <UserMenu />
       </div>
     </header>
