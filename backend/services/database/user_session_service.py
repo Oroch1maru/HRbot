@@ -21,10 +21,8 @@ def add_user_session(user_email: str, session_id: str) -> None:
     session: Session = next(session_gen)
     try:
         user = get_user_by_email(session=session, email=user_email)
-        res = upsert_login(session=session, session_id=session_id, user_id=user.id, login_time=datetime.now())
+        upsert_login(session=session, session_id=session_id, user_id=user.id, login_time=datetime.now())
         session.commit()
-
-        return res
     finally:
         session_gen.close()
 
@@ -33,10 +31,8 @@ def close_user_session(session_id: str) -> None:
     session_gen = get_session()
     session: Session = next(session_gen)
     try:
-        res = set_logout(session=session, session_id=session_id, logout_time=datetime.now())
+        set_logout(session=session, session_id=session_id, logout_time=datetime.now())
         session.commit()
-
-        return res
     finally:
         session_gen.close()
 
