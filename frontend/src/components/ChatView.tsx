@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { TypingBotMessage } from './TypingBotMessage';
 import { ThinkingIndicator } from './ThinkingIndicator';
 import { useLanguage } from '../hooks/useLanguage';
+import { useAuth } from '../hooks/useAuth';
 import { apiClient } from '../api/client';
 
 interface Message {
@@ -15,21 +16,83 @@ interface Message {
   isTyping?: boolean;
 }
 
+const CHAT_STORAGE_KEY = 'hr-bot-chat-messages';
+const THINKING_STORAGE_KEY = 'hr-bot-is-thinking';
+const USER_ID_STORAGE_KEY = 'hr-bot-chat-user-id';
+const MAX_SAVED_MESSAGES = 100;
+
 export function ChatView() {
   const { t } = useLanguage();
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      type: 'bot',
-      content: t('chat.welcome'),
-      timestamp: new Date()
+  const { user } = useAuth();
+  const [messages, setMessages] = useState<Message[]>(() => {
+    // Load messages from session storage on initial render
+    const stored = sessionStorage.getItem(CHAT_STORAGE_KEY);
+    const storedUserId = sessionStorage.getItem(USER_ID_STORAGE_KEY);
+    
+    // Check if the stored messages belong to the current user
+    if (stored && storedUserId === user?.email) {
+      try {
+        const parsed = JSON.parse(stored);
+        // Convert timestamp strings back to Date objects and disable typing animation
+        // for restored messages (show them immediately)
+        return parsed.map((msg: any) => ({
+          ...msg,
+          timestamp: new Date(msg.timestamp),
+          isTyping: false // Always show restored messages without animation
+        }));
+      } catch (e) {
+        console.error('Failed to parse stored messages:', e);
+      }
     }
-  ]);
-  const [isThinking, setIsThinking] = useState(false);
+    
+    // If no stored messages or different user, start fresh
+    // Default welcome message
+    return [
+      {
+        id: '1',
+        type: 'bot',
+        content: t('chat.welcome'),
+        timestamp: new Date()
+      }
+    ];
+  });
+  const [isThinking, setIsThinking] = useState(() => {
+    // Restore thinking state from session storage
+    const stored = sessionStorage.getItem(THINKING_STORAGE_KEY);
+    return stored === 'true';
+  });
   const [typingMessageId, setTypingMessageId] = useState<string | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  // Save messages to session storage whenever they change
+  useEffect(() => {
+    sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(messages));
+    // Save user ID to identify which user these messages belong to
+    if (user?.email) {
+      sessionStorage.setItem(USER_ID_STORAGE_KEY, user.email);
+    }
+  }, [messages, user]);
+
+  // Ensure we don't let messages grow without bounds in a tab
+  useEffect(() => {
+    setMessages(prev => (prev.length > MAX_SAVED_MESSAGES ? prev.slice(-MAX_SAVED_MESSAGES) : prev));
+  }, [messages]);
+
+  // Save thinking state to session storage
+  useEffect(() => {
+    sessionStorage.setItem(THINKING_STORAGE_KEY, isThinking.toString());
+  }, [isThinking]);
+
+  // Clear thinking state on component mount if it was left in thinking state
+  // (user navigated away while waiting for response)
+  useEffect(() => {
+    const wasThinking = sessionStorage.getItem(THINKING_STORAGE_KEY) === 'true';
+    if (wasThinking) {
+      setIsThinking(false);
+    }
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

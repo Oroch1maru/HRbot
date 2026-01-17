@@ -43,6 +43,10 @@ export function AuthProvider({ children, onLogout }: { children: ReactNode; onLo
   const logout = async () => {
     try {
       setIsLoggingOut(true);
+      
+      // Clear all session storage data before logout
+      sessionStorage.clear();
+      
       // Just redirect to backend logout endpoint
       // Backend will delete cookie and redirect to login
       const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';

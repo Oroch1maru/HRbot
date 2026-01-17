@@ -9,7 +9,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def _get_top_k(default: int = 15) -> int:
+def _get_top_k(default: int = 5) -> int:
     """Read TOP_K from env with a safe fallback."""
     raw = os.getenv("TOP_K")
     if raw is None:
